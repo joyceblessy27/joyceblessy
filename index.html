@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AccessiScan - WCAG 2.1 Accessibility Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital@0;1&family=Instrument+Serif:ital@0;1&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #06080f;
+      --bg-surface: #0c0f1c;
+      --bg-surface-alt: #111527;
+      --accent-blue: #5377ff;
+      --accent-gold: #c9a84c;
+      --accent-cyan: #00e5c8;
+      --severity-critical: #ff4b6e;
+      --severity-high: #f59e0b;
+      --severity-medium: #fbbf24;
+      --severity-low: #60a5fa;
+      --text-primary: #eef0f8;
+      --text-secondary: #7e8aaa;
+      --text-muted: #3e4560;
+      --spacing-xs: 8px;
+      --spacing-sm: 12px;
+      --spacing-md: 16px;
+      --spacing-lg: 24px;
+      --spacing-xl: 32px;
+      --spacing-2xl: 48px;
+      --border-radius: 12px;
+      --border-radius-lg: 16px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      color: var(--text-primary);
+    }
+
+    /* Animated background with orbs and grid */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        linear-gradient(45deg, rgba(83, 119, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(-45deg, rgba(83, 119, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      background-position: 0 0, 30px 30px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 35%, rgba(83, 119, 255, 0.15) 0%, transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(0, 229, 200, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 10% 80%, rgba(201, 168, 76, 0.08) 0%, transparent 45%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Floating orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      top: 10%;
+      left: 5%;
+      background: radial-gradient(circle at 30% 30%, rgba(83, 119, 255, 0.4), rgba(83, 119, 255, 0.1));
+      filter: blur(60px);
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .orb-2 {
+      width: 250px;
+      height: 250px;
+      bottom: 15%;
+      right: 8%;
+      background: radial-gradient(circle at 30% 30%, rgba(0, 229, 200, 0.3), rgba(0, 229, 200, 0.05));
+      filter: blur(70px);
+      animation: float 24s ease-in-out infinite reverse;
+    }
+
+    .orb-3 {
+      width: 200px;
+      height: 200px;
+      top: 45%;
+      right: 5%;
+      background: radial-gradient(circle at 30% 30%, rgba(201, 168, 76, 0.25), rgba(201, 168, 76, 0.03));
+      filter: blur(50px);
+      animation: float 22s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(30px, -40px); }
+      50% { transform: translate(-20px, 30px); }
+      75% { transform: translate(40px, 20px); }
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: var(--spacing-xl);
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: var(--spacing-2xl);
+      animation: fadeDown 0.8s ease-out;
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 3.5rem;
+      font-weight: 400;
+      letter-spacing: -1px;
+      margin-bottom: var(--spacing-md);
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .badge-wcag {
+      display: inline-block;
+      background: rgba(201, 168, 76, 0.15);
+      border: 1px solid rgba(201, 168, 76, 0.3);
+      color: var(--accent-gold);
+      padding: var(--spacing-xs) var(--spacing-sm);
+      border-radius: 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: var(--spacing-md);
+    }
+
+    header p {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    /* Scanner Panel */
+    .scanner-box {
+      background: var(--bg-surface-alt);
+      border: 1px solid rgba(83, 119, 255, 0.2);
+      border-radius: var(--border-radius-lg);
+      padding: var(--spacing-lg);
+      margin-bottom: var(--spacing-xl);
+      animation: fadeUp 0.8s ease-out 0.2s both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .scanner-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    }
+
+    .input-group {
+      display: flex;
+      gap: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+    }
+
+    #url {
+      flex: 1;
+      background: var(--bg-surface);
+      border: 1px solid rgba(83, 119, 255, 0.15);
+      border-radius: var(--border-radius);
+      padding: var(--spacing-md) var(--spacing-lg);
+      color: var(--text-primary);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    #url:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 20px rgba(83, 119, 255, 0.2);
+    }
+
+    #url::placeholder {
+      color: var(--text-muted);
+    }
+
+    #scanBtn {
+      background: linear-gradient(135deg, var(--accent-blue) 0%, #4563e8 100%);
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      padding: var(--spacing-md) var(--spacing-xl);
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 24px rgba(83, 119, 255, 0.3);
+      white-space: nowrap;
+    }
+
+    #scanBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(83, 119, 255, 0.4);
+    }
+
+    #scanBtn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .scanner-box > p {
+      color: var(--text-muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+    }
+
+    /* Loading State */
+    #loading {
+      animation: fadeUp 0.4s ease-out !important;
+    }
+
+    .spinner {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto var(--spacing-lg);
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        var(--accent-blue) 0deg 270deg,
+        var(--accent-gold) 270deg 360deg
+      );
+      animation: spin 2s linear infinite;
+      box-shadow: 0 0 30px rgba(83, 119, 255, 0.4);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .loading {
+      font-family: 'Syne', sans-serif;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* Results Container */
+    .results-container {
+      display: none;
+      animation: fadeUp 0.6s ease-out;
+    }
+
+    .results-container.visible {
+      display: block;
+    }
+
+    /* Score Card */
+    .score-card {
+      background: var(--bg-surface-alt);
+      border: 1px solid rgba(83, 119, 255, 0.15);
+      border-radius: var(--border-radius-lg);
+      padding: var(--spacing-xl);
+      margin-bottom: var(--spacing-xl);
+      animation: fadeUp 0.6s ease-out;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    }
+
+    .score-card:hover {
+      border-color: rgba(83, 119, 255, 0.25);
+      box-shadow: 0 8px 32px rgba(83, 119, 255, 0.1);
+    }
+
+    .score-card h2 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.8rem;
+      margin-bottom: var(--spacing-lg);
+      color: var(--text-primary);
+    }
+
+    .summary-text {
+      color: var(--text-secondary);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .score-display {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--spacing-lg);
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .score-item {
+      text-align: center;
+      padding: var(--spacing-lg);
+      background: rgba(83, 119, 255, 0.05);
+      border-radius: var(--border-radius);
+      border: 1px solid rgba(83, 119, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .score-item.highlight {
+      background: rgba(83, 119, 255, 0.08);
+      border: 1px solid rgba(83, 119, 255, 0.2);
+    }
+
+    .score-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(83, 119, 255, 0.3);
+    }
+
+    .score-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .score-number {
+      font-family: 'DM Mono', monospace;
+      font-size: 2.5rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+    }
+
+    /* Circular Progress */
+    .circular-score {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto var(--spacing-md);
+    }
+
+    .circular-score svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .circular-score circle {
+      fill: none;
+      stroke-width: 8;
+    }
+
+    .circular-score .background {
+      stroke: rgba(83, 119, 255, 0.1);
+    }
+
+    .circular-score .progress {
+      stroke: var(--accent-blue);
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .score-percentage {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'DM Mono', monospace;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .compliance-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: var(--spacing-xs);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--spacing-md);
+    }
+
+    .stat-box {
+      padding: var(--spacing-md);
+      background: rgba(0, 229, 200, 0.06);
+      border: 1px solid rgba(0, 229, 200, 0.1);
+      border-radius: var(--border-radius);
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .stat-box:hover {
+      border-color: rgba(0, 229, 200, 0.2);
+      background: rgba(0, 229, 200, 0.1);
+    }
+
+    .stat-number {
+      font-family: 'DM Mono', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Filter Buttons */
+    .severity-filter {
+      display: flex;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-lg);
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--bg-surface);
+      border: 1px solid rgba(83, 119, 255, 0.15);
+      color: var(--text-secondary);
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-radius: 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: rgba(83, 119, 255, 0.3);
+      color: var(--accent-blue);
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, rgba(83, 119, 255, 0.2), rgba(0, 229, 200, 0.1));
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+      box-shadow: 0 0 15px rgba(83, 119, 255, 0.2);
+    }
+
+    /* Issues List */
+    .issues-list {
+      display: grid;
+      gap: var(--spacing-md);
+    }
+
+    /* Issue Card */
+    .issue-card {
+      background: var(--bg-surface);
+      border-left: 4px solid;
+      border-radius: var(--border-radius);
+      padding: var(--spacing-lg);
+      animation: fadeUp 0.6s ease-out;
+      transition: all 0.3s ease;
+    }
+
+    .issue-card.critical {
+      border-left-color: var(--severity-critical);
+      background: rgba(255, 75, 110, 0.05);
+    }
+
+    .issue-card.critical:hover {
+      border-left-color: var(--severity-critical);
+      background: rgba(255, 75, 110, 0.08);
+      box-shadow: 0 0 20px rgba(255, 75, 110, 0.1);
+    }
+
+    .issue-card.high {
+      border-left-color: var(--severity-high);
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    .issue-card.high:hover {
+      border-left-color: var(--severity-high);
+      background: rgba(245, 158, 11, 0.08);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+    }
+
+    .issue-card.medium {
+      border-left-color: var(--severity-medium);
+      background: rgba(251, 191, 36, 0.05);
+    }
+
+    .issue-card.medium:hover {
+      border-left-color: var(--severity-medium);
+      background: rgba(251, 191, 36, 0.08);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.1);
+    }
+
+    .issue-card.low {
+      border-left-color: var(--severity-low);
+      background: rgba(96, 165, 250, 0.05);
+    }
+
+    .issue-card.low:hover {
+      border-left-color: var(--severity-low);
+      background: rgba(96, 165, 250, 0.08);
+      box-shadow: 0 0 20px rgba(96, 165, 250, 0.1);
+    }
+
+    .issue-card:hover {
+      transform: translateX(4px);
+    }
+
+    .issue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .issue-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.2rem;
+      color: var(--text-primary);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    .severity-badge {
+      display: inline-block;
+      padding: var(--spacing-xs) var(--spacing-sm);
+      border-radius: 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .severity-badge.critical {
+      background: rgba(255, 75, 110, 0.2);
+      color: var(--severity-critical);
+    }
+
+    .severity-badge.high {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--severity-high);
+    }
+
+    .severity-badge.medium {
+      background: rgba(251, 191, 36, 0.2);
+      color: var(--severity-medium);
+    }
+
+    .severity-badge.low {
+      background: rgba(96, 165, 250, 0.2);
+      color: var(--severity-low);
+    }
+
+    .issue-description {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .wcag-info {
+      display: flex;
+      gap: var(--spacing-sm);
+      flex-wrap: wrap;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .wcag-badge {
+      background: rgba(83, 119, 255, 0.1);
+      border: 1px solid rgba(83, 119, 255, 0.2);
+      color: var(--accent-blue);
+      padding: var(--spacing-xs) var(--spacing-sm);
+      border-radius: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+    }
+
+    .wcag-badge strong {
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .fix-section {
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: var(--border-radius);
+      padding: var(--spacing-md);
+      margin-bottom: var(--spacing-md);
+    }
+
+    .fix-section strong {
+      color: var(--accent-cyan);
+      font-family: 'Syne', sans-serif;
+    }
+
+    .fix-section p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-top: var(--spacing-sm);
+    }
+
+    .code-fix {
+      background: var(--bg-surface);
+      border: 1px solid rgba(83, 119, 255, 0.15);
+      border-radius: var(--border-radius);
+      margin-top: var(--spacing-md);
+      overflow: hidden;
+    }
+
+    .code-label {
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      padding: var(--spacing-sm) var(--spacing-md);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(83, 119, 255, 0.1);
+    }
+
+    .code-fix > div:not(.code-label) {
+      padding: var(--spacing-md);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+      overflow-x: auto;
+      word-break: break-all;
+    }
+
+    .nodes-affected {
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .expand-btn {
+      display: inline-block;
+      color: var(--accent-blue);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      padding: var(--spacing-sm) 0;
+    }
+
+    .expand-btn:hover {
+      transform: translateX(4px);
+      color: var(--accent-cyan);
+    }
+
+    /* Fix All Bar */
+    #fixAllBar {
+      background: linear-gradient(135deg, rgba(83, 119, 255, 0.08), rgba(0, 229, 200, 0.05));
+      border: 1px solid rgba(83, 119, 255, 0.2);
+      border-radius: var(--border-radius-lg);
+      padding: var(--spacing-lg);
+      margin: var(--spacing-lg) 0;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp 0.6s ease-out;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--spacing-md);
+    }
+
+    #fixAllBar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+    }
+
+    #fixAllBar > div:first-child {
+      flex: 1;
+    }
+
+    #fixAllBar > div:first-child > div:first-child {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.1rem;
+      color: var(--accent-blue);
+      margin-bottom: var(--spacing-sm);
+    }
+
+    #fixAllBar > div:first-child > div:last-child {
+      color: var(--text-secondary);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    #fixAllBtn {
+      background: linear-gradient(135deg, var(--accent-blue) 0%, #4563e8 100%);
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      padding: var(--spacing-md) var(--spacing-lg);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 24px rgba(83, 119, 255, 0.3);
+    }
+
+    #fixAllBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(83, 119, 255, 0.4);
+    }
+
+    #fixAllBtn:disabled {
+      opacity: 0.6;
+    }
+
+    #fixAllStatus {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+    }
+
+    /* Error Box */
+    .error-box {
+      background: rgba(255, 75, 110, 0.08);
+      border: 1px solid rgba(255, 75, 110, 0.15);
+      border-radius: var(--border-radius);
+      padding: var(--spacing-lg);
+      margin-bottom: var(--spacing-lg);
+    }
+
+    .error-box strong {
+      color: var(--severity-critical);
+    }
+
+    .error-box p {
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-top: var(--spacing-md);
+    }
+
+    .error-box code {
+      background: rgba(83, 119, 255, 0.1);
+      color: var(--accent-cyan);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    /* Success Messages */
+    .success-msg {
+      color: var(--accent-cyan);
+      font-family: 'Syne', sans-serif;
+      text-align: center;
+      padding: var(--spacing-lg);
+      font-size: 1.1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2.5rem;
+      }
+
+      .container {
+        padding: var(--spacing-lg) var(--spacing-md);
+      }
+
+      .input-group {
+        flex-direction: column;
+      }
+
+      .score-display {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .severity-filter {
+        justify-content: center;
+      }
+
+      #fixAllBar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      #fixAllBar > div:last-child {
+        width: 100%;
+        justify-content: flex-start !important;
+      }
+
+      .issue-card {
+        animation-delay: 0s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="badge-wcag">✓ WCAG 2.1 Certified Engine</div>
+      <h1>AccessiScan</h1>
+      <p>Premium accessibility auditing for the modern web</p>
+    </header>
+
+    <!-- Scanner Panel -->
+    <div class="scanner-box">
+      <div class="input-group">
+        <input type="text" id="url" placeholder="Enter website URL (e.g., example.com)" value="">
+        <button id="scanBtn" onclick="startScan()">Analyse</button>
+      </div>
+      <p>💡 Scan your website to identify WCAG 2.1 compliance issues and get intelligent fix suggestions</p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loading" class="scanner-box" style="display: none; text-align: center;">
+      <div class="spinner"></div>
+      <p class="loading">Scanning website for accessibility issues...</p>
+    </div>
+
+    <!-- Results Container -->
+    <div id="results" class="results-container"></div>
+  </div>
+
+  <script>
+    const BASE_URL = "http://localhost:3000";
+    let currentResults = null;
+
+    // 3D Tilt Effect for Score Card
+    function initTiltEffect() {
+      const scoreCard = document.querySelector('.score-card:first-of-type');
+      if (!scoreCard) return;
+
+      scoreCard.addEventListener('mousemove', (e) => {
+        const rect = scoreCard.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        
+        const rotateX = (y / rect.height) * 8;
+        const rotateY = (x / rect.width) * -8;
+        
+        scoreCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(10px)`;
+        scoreCard.style.boxShadow = `
+          ${-x * 0.03}px ${-y * 0.03}px 30px rgba(83, 119, 255, 0.3),
+          0 0 50px rgba(83, 119, 255, 0.15)
+        `;
+      });
+
+      scoreCard.addEventListener('mouseleave', () => {
+        scoreCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)';
+        scoreCard.style.boxShadow = '0 0 20px rgba(83, 119, 255, 0.1)';
+      });
+
+      scoreCard.addEventListener('mouseenter', () => {
+        scoreCard.style.transition = 'none';
+      });
+    }
+
+    // Animate Result Reveal
+    function revealResults() {
+      const resultContainer = document.getElementById('results');
+      resultContainer.classList.add('visible');
+      
+      // Trigger animation on score cards and issue cards
+      const cards = resultContainer.querySelectorAll('.score-card');
+      cards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.2}s`;
+      });
+
+      const issueCards = resultContainer.querySelectorAll('.issue-card');
+      issueCards.forEach((card, index) => {
+        card.style.animationDelay = `${0.8 + index * 0.1}s`;
+      });
+
+      // Initialize tilt effect on the main score card
+      setTimeout(() => initTiltEffect(), 100);
+    }
+
+    function animateScoreMeter(targetScore) {
+      const progressCircle = document.querySelector('.circular-score .progress');
+      if (!progressCircle) return;
+
+      const circumference = 283; // 2 * π * 45
+      const offset = circumference - (targetScore / 100) * circumference;
+      
+      // Start from 0
+      progressCircle.style.strokeDashoffset = circumference;
+      
+      // Animate to target score
+      setTimeout(() => {
+        progressCircle.style.strokeDashoffset = offset;
+      }, 100);
+    }
+
+    async function startScan() {
+      const url = document.getElementById("url").value.trim();
+      
+      if (!url) {
+        alert("Please enter a URL");
+        return;
+      }
+
+      document.getElementById("loading").style.display = "block";
+      document.getElementById("results").style.display = "none";
+      document.getElementById("scanBtn").disabled = true;
+
+      try {
+        const response = await fetch(`${BASE_URL}/scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showError(data);
+          return;
+        }
+
+        currentResults = data;
+        displayResults(data);
+        showFixAllButton(data.violations, data.url);
+      } catch (err) {
+        showError({ error: err.message, suggestions: ["Check your internet connection", "Try again in a moment"] });
+      } finally {
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("scanBtn").disabled = false;
+      }
+    }
+
+    function displayResults(data) {
+      const resultsDiv = document.getElementById("results");
+      const compliance = data.compliance;
+
+      let html = `
+        <div class="score-card">
+          <h2>📊 Scan Results</h2>
+          <p class="summary-text">
+            <strong>Scanned URL:</strong> ${data.url}<br>
+            <strong>Scan Date:</strong> ${new Date(data.scanDate).toLocaleString()}
+          </p>
+
+          <div class="score-display">
+            <div class="score-item highlight">
+              <div class="score-label">WCAG 2.1 Score</div>
+              <div class="circular-score">
+                <svg>
+                  <circle class="background" cx="60" cy="60" r="45"></circle>
+                  <circle class="progress" cx="60" cy="60" r="45" style="stroke: ${getScoreColor(data.wcagScore)};" data-score="${data.wcagScore}"></circle>
+                </svg>
+                <div class="score-percentage">${data.wcagScore}%</div>
+                <div class="compliance-text">Level ${compliance.level}</div>
+              </div>
+              <div class="score-label" style="margin-top: 35px;">${compliance.status}</div>
+            </div>
+
+            <div class="score-item">
+              <div class="score-label">Critical Issues</div>
+              <div class="score-number" style="color: var(--severity-critical);">
+                ${data.violations.filter(v => v.severity === 'critical').length}
+              </div>
+            </div>
+
+            <div class="score-item">
+              <div class="score-label">High Issues</div>
+              <div class="score-number" style="color: var(--severity-high);">
+                ${data.violations.filter(v => v.severity === 'high').length}
+              </div>
+            </div>
+
+            <div class="score-item">
+              <div class="score-label">Total Issues</div>
+              <div class="score-number" style="color: var(--accent-cyan);">${data.totalIssues}</div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-number">${data.violations.length}</div>
+              <div class="stat-label">Issues Found</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-number">${data.passes}</div>
+              <div class="stat-label">Checks Passed</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="score-card">
+          <h2>🔍 Issues by Severity</h2>
+          <div class="severity-filter">
+            <button class="filter-btn active" onclick="filterIssues('all')">All Issues</button>
+            <button class="filter-btn" onclick="filterIssues('critical')">🔴 Critical</button>
+            <button class="filter-btn" onclick="filterIssues('high')">🟠 High</button>
+            <button class="filter-btn" onclick="filterIssues('medium')">🟡 Medium</button>
+          </div>
+
+          <div class="issues-list" id="issuesList">
+            ${generateIssuesHTML(data.violations, 'all')}
+          </div>
+        </div>
+      `;
+
+      resultsDiv.innerHTML = html;
+
+      // Animate the circular score meter
+      animateScoreMeter(data.wcagScore);
+
+      // Reveal results with premium animations
+      revealResults();
+
+      // Scroll to results
+      resultsDiv.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function getScoreColor(score) {
+      if (score >= 80) return 'var(--accent-cyan)';
+      if (score >= 60) return 'var(--accent-gold)';
+      if (score >= 40) return 'var(--severity-high)';
+      return 'var(--severity-critical)';
+    }
+
+    function filterIssues(severity) {
+      // Update active button
+      document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const filtered = severity === 'all' 
+        ? currentResults.violations 
+        : currentResults.violations.filter(v => v.severity === severity);
+
+      document.getElementById("issuesList").innerHTML = generateIssuesHTML(filtered, severity);
+    }
+
+    function generateIssuesHTML(violations, filter) {
+      if (violations.length === 0) {
+        return '<p class="success-msg">✅ No issues found!</p>';
+      }
+
+      return violations.map((v, idx) => `
+        <div class="issue-card ${v.severity}">
+          <div class="issue-header">
+            <div>
+              <div class="issue-title">${v.title}</div>
+              <span class="severity-badge ${v.severity}">${v.severity} Impact</span>
+            </div>
+          </div>
+
+          <div class="issue-description">${v.description}</div>
+
+          <div class="wcag-info">
+            <div class="wcag-badge">
+              <strong>WCAG Level</strong>
+              ${v.wcagLevel}
+            </div>
+            <div class="wcag-badge">
+              <strong>Criterion</strong>
+              ${v.criterion}
+            </div>
+            <div class="wcag-badge">
+              <strong>Impact</strong>
+              ${v.impact}
+            </div>
+            <div class="wcag-badge">
+              <strong>Affected</strong>
+              ${v.nodes} element${v.nodes > 1 ? 's' : ''}
+            </div>
+          </div>
+
+          <div class="fix-section">
+            <strong>✨ How to Fix:</strong>
+            <p>${v.fix.explanation || v.fix.codeExample}</p>
+            ${v.fix.fix ? `<div class="code-fix"><div class="code-label">Suggested Code:</div><div>${v.fix.fix}</div></div>` : ''}
+          </div>
+
+          <div class="nodes-affected">
+            📍 ${v.nodes} element${v.nodes > 1 ? 's' : ''} affected on this page
+          </div>
+
+          <a href="${v.helpUrl}" target="_blank" class="expand-btn">→ Learn More</a>
+        </div>
+      `).join('');
+    }
+
+    function showError(data) {
+      const errorData = typeof data === 'string' ? { error: data, url: '' } : data;
+      
+      let suggestionsHTML = "";
+      
+      if (errorData.suggestions && errorData.suggestions.length > 0) {
+        suggestionsHTML = `
+          <div style="background: rgba(52, 211, 153, 0.08); padding: var(--spacing-lg); border-radius: var(--border-radius); border: 1px solid rgba(52, 211, 153, 0.2); margin-top: var(--spacing-lg);">
+            <strong style="color: var(--accent-cyan); display: block; margin-bottom: var(--spacing-md);">💡 Troubleshooting Tips:</strong>
+            <ul style="color: var(--text-secondary); margin-left: var(--spacing-lg); line-height: 1.8;">
+              ${errorData.suggestions.map(s => `<li>${s}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      let errorTypeHTML = "";
+      if (errorData.type) {
+        const errorColors = {
+          "TIMEOUT": "#3b82f6",
+          "CONNECTION_REFUSED": "#ef4444",
+          "DNS_ERROR": "#f97316",
+          "SSL_ERROR": "#8b5cf6",
+          "ACCESS_FORBIDDEN": "#ec4899",
+          "NOT_FOUND": "#f59e0b",
+          "PROXY_ERROR": "#06b6d4",
+          "NAVIGATION_ERROR": "#f97316"
+        };
+        errorTypeHTML = `
+          <span style="display: inline-block; background: ${errorColors[errorData.type] || '#6b7280'}; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; margin-top: var(--spacing-md);">
+            ${errorData.type}
+          </span>
+        `;
+      }
+
+      document.getElementById("results").innerHTML = `
+        <div class="score-card">
+          <div class="error-box">
+            <strong>❌ Failed to Scan Website</strong>
+            ${errorTypeHTML}
+            <p>
+              <strong>Error:</strong> ${errorData.error}
+            </p>
+            ${errorData.url ? `<p>
+              <strong>Scanned URL:</strong> <code>${errorData.url}</code>
+            </p>` : ''}
+          </div>
+          ${suggestionsHTML}
+          <div style="background: rgba(52, 211, 153, 0.08); padding: var(--spacing-lg); border-radius: var(--border-radius); border: 1px solid rgba(52, 211, 153, 0.2); margin-top: var(--spacing-lg);">
+            <strong style="color: var(--accent-cyan); display: block; margin-bottom: var(--spacing-md);">📝 What to Try:</strong>
+            <ul style="color: var(--text-secondary); margin-left: var(--spacing-lg); line-height: 1.8;">
+              <li>Ensure the URL is correct (e.g., <code>example.com</code>)</li>
+              <li>Try accessing the website manually in your browser first</li>
+              <li>Some websites block automated scanning - this is normal</li>
+              <li>Try a different website to verify the scanner works</li>
+              <li>Check your internet connection</li>
+            </ul>
+          </div>
+        </div>
+      `;
+      revealResults();
+      document.getElementById("results").scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Allow Enter key to trigger scan
+    document.getElementById("url").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") startScan();
+    });
+
+    function showFixAllButton(violations, scannedUrl) {
+      const existing = document.getElementById("fixAllBar");
+      if (existing) existing.remove();
+
+      const bar = document.createElement("div");
+      bar.id = "fixAllBar";
+      bar.innerHTML = `
+        <div>
+          <div>✨ Fix All — One Click</div>
+          <div>
+            Downloads a copy of the website with all fixable problems corrected automatically.
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:var(--spacing-md); flex-wrap:wrap;">
+          <button id="fixAllBtn">
+            ⚡ Fix All Now
+          </button>
+          <span id="fixAllStatus"></span>
+        </div>
+      `;
+
+      document.getElementById("results").prepend(bar);
+
+      document.getElementById("fixAllBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("fixAllBtn");
+        const status = document.getElementById("fixAllStatus");
+
+        btn.disabled = true;
+        btn.textContent = "⏳ Fixing...";
+        status.textContent = "";
+
+        const issues = violations.map(v => ({
+          issueId: v.id,
+          title: v.title,
+          description: v.description,
+          htmlSnippet: v.htmlSnippet || "",
+          wcagLevel: v.wcagLevel,
+          severity: v.severity
+        }));
+
+        try {
+          const response = await fetch(`${BASE_URL}/fix-all`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: scannedUrl, issues })
+          });
+
+          if (!response.ok) {
+            const err = await response.json();
+            status.textContent = "❌ " + err.error;
+            btn.disabled = false;
+            btn.textContent = "⚡ Fix All Now";
+            return;
+          }
+
+          const fixed = response.headers.get("X-Applied-Fixes");
+          const blob = await response.blob();
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "fixed-website.html";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+
+          status.textContent = `✅ ${fixed} fix${fixed == 1 ? "" : "es"} applied — file downloaded!`;
+          btn.textContent = "⚡ Fix All Again";
+          btn.disabled = false;
+
+        } catch (err) {
+          status.textContent = "❌ Something went wrong. Try again.";
+          btn.disabled = false;
+          btn.textContent = "⚡ Fix All Now";
+        }
+      });
+    }
+  </script>
+
+</body>
+</html>

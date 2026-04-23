@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard - AccessiScan</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #f8fafc;
+      color: #111827;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+
+    .logout-btn {
+      padding: 12px 20px;
+      background: #4338ca;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 18px 45px rgba(15,23,42,0.08);
+      padding: 26px;
+      margin-bottom: 24px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      background: #eef2ff;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .metric strong {
+      display: block;
+      margin-bottom: 10px;
+      color: #475569;
+    }
+
+    .metric span {
+      font-size: 2rem;
+      color: #4338ca;
+      font-weight: 700;
+    }
+
+    .info-text {
+      color: #475569;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>User Dashboard</h1>
+        <p style="color: #475569; margin-top: 6px;">Welcome to your AccessiScan account.</p>
+      </div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="card">
+      <h2>Profile</h2>
+      <p id="userProfile" class="info-text">Loading profile...</p>
+    </div>
+
+    <div class="card">
+      <h2>Your Scan Summary</h2>
+      <div class="card-grid">
+        <div class="metric">
+          <strong>Scans Completed</strong>
+          <span id="userScans">--</span>
+        </div>
+        <div class="metric">
+          <strong>Recent Severity</strong>
+          <span id="userSevere">--</span>
+        </div>
+        <div class="metric">
+          <strong>Average Score</strong>
+          <span id="userAverage">--</span>
+        </div>
+      </div>
+      <p class="info-text">These values are based on the database audit that captures severe issues and overall scan activity.</p>
+    </div>
+  </div>
+
+  <script>
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+      window.location.href = '/login.html';
+    }
+
+    async function loadProfile() {
+      try {
+        const profileRes = await fetch('/api/user/profile', { credentials: 'same-origin' });
+        if (!profileRes.ok) {
+          return window.location.href = '/login.html';
+        }
+
+        const profile = await profileRes.json();
+        document.getElementById('userProfile').textContent = `Signed in as ${profile.username} (${profile.role})`;
+
+        const statsRes = await fetch('/api/dashboard/stats', { credentials: 'same-origin' });
+        const stats = await statsRes.json();
+        document.getElementById('userScans').textContent = stats.totalScans;
+        document.getElementById('userSevere').textContent = stats.totalSevereIssues;
+        document.getElementById('userAverage').textContent = stats.avgWcagScore;
+      } catch (err) {
+        document.getElementById('userProfile').textContent = 'Could not load profile.';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadProfile);
+  </script>
+</body>
+</html>
